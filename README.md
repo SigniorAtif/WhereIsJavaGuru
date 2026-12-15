@@ -22,14 +22,16 @@ pnpm rooms          # regenerate src/campus/rooms.json from the footprint
 
 Sign-in is Google only, and only for `@kiit.ac.in` accounts.
 
-1. Create a Supabase project and run the migrations in `supabase/migrations/` in order: tables, row-level security, the `claim_handle` / `send_friend_request` / `respond_friend_request` RPCs, realtime, then the KIIT-only rules.
-2. Create a Google OAuth client (Google Cloud console, Google Auth Platform, Clients, Web application) with the redirect URI `https://<project-ref>.supabase.co/auth/v1/callback`, and turn on the Google provider in Supabase with its ID and secret.
-3. Supabase Auth: set the hook **Before User Created** to the Postgres function `public.hook_kiit_only`, turn the Email provider off, and add the site URL plus `http://localhost:3000/**` to the redirect URLs.
-4. Copy `.env.example` to `.env.local` and fill in the project URL and publishable key.
+1. Create a Supabase project and run the migrations in `supabase/migrations/` in order: tables, row-level security and RPCs, the KIIT-only rules, the RPC guard, and account deletion.
+2. Google Cloud console, Google Auth Platform: fill in Branding (home page, `/privacy`, `/terms`, your site as the authorized domain), publish the app, then create a **Web application** client whose Authorized JavaScript origins are your site, `http://localhost` and `http://localhost:3000`. No redirect URI is needed.
+3. Supabase Auth: turn on the Google provider with that client's ID and secret (nonce check on), set the hook **Before User Created** to `public.hook_kiit_only`, turn the Email provider off, and set the site URL.
+4. Copy `.env.example` to `.env.local` and fill in the Supabase URL, the publishable key and the Google client ID.
+
+Sign-in uses Google's own button (Google Identity Services), which returns an ID token in the page; the app exchanges it with `signInWithIdToken`. Because nothing redirects through `<project>.supabase.co`, Google's consent screen names your site, and the app name once Google verifies the brand.
 
 The domain is enforced twice: the hook refuses to create any user whose email is not `@kiit.ac.in`, and restrictive policies close every table to a session without a KIIT email in case the hook is ever off. The `hd=kiit.ac.in` hint only narrows Google's account picker.
 
-Privacy model: profiles are visible only to yourself, your friends, and people with a pending request with you. Timetables are visible only to accepted friends. Groups are private to whoever made them. Looking someone up needs their exact `Name#TAG`.
+Privacy model (see `/privacy`): profiles are visible only to yourself, your friends, and people with a pending request with you. Timetables are visible only to accepted friends. Groups are private to whoever made them. Looking someone up needs their exact `Name#TAG`. Me → Delete account removes everything.
 
 ## Timetable import
 
