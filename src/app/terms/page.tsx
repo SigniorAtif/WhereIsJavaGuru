@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CONTACT_URL, LegalPage } from "@/components/app/Legal";
 
-export const metadata: Metadata = { title: "Terms · WhereIsJavaGuru" };
+export const metadata: Metadata = { title: "Terms · Where Is Java Guru" };
 
 export default function Terms() {
   return (
     <LegalPage title="Terms">
       <p>
-        where is java guru? is a free student project for KIIT students. It is not made or endorsed by KIIT. By using it you agree to
+        Where Is Java Guru is a free student project for KIIT students. It is not made or endorsed by KIIT. By using it you agree to
         these terms.
       </p>
 

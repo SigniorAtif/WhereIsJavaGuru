@@ -52,7 +52,7 @@ export default function Landing() {
         </div>
 
         <div className="relative z-10 order-2 flex flex-col justify-center px-5 pb-12 md:order-1 md:px-8 md:pb-24">
-          <div className="font-mono text-[11px] tracking-wide text-mid uppercase">KIIT · Campus 25</div>
+          <div className="font-mono text-[11px] tracking-wide text-mid uppercase">Where Is Java Guru · KIIT Campus 25</div>
           <h1 className="mt-3 max-w-[14ch] text-[38px] leading-[1.04] font-medium tracking-[-0.03em] md:text-[56px]">
             Who&apos;s free, who&apos;s in class, and which room.
           </h1>

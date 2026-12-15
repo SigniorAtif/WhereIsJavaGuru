@@ -8,9 +8,9 @@ const sans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const mono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "WhereIsJavaGuru",
+  title: "Where Is Java Guru",
   description: "Your friends' KIIT timetables in one place: who's free, who's in class, and which room on Campus 25.",
-  applicationName: "WhereIsJavaGuru",
+  applicationName: "Where Is Java Guru",
   appleWebApp: { capable: true, title: "JavaGuru", statusBarStyle: "black-translucent" },
 };
 

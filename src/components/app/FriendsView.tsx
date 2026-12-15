@@ -14,7 +14,7 @@ function MyId() {
   if (!data.me) return null;
   const handle = formatHandle(data.me);
   const share = async () => {
-    const text = `Add me on WhereIsJavaGuru: ${handle}`;
+    const text = `Add me on Where Is Java Guru: ${handle}`;
     if (navigator.share) await navigator.share({ text, url: window.location.origin }).catch(() => undefined);
     else {
       await navigator.clipboard.writeText(text);
