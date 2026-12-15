@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { isKiitEmail, KIIT_DOMAIN } from "../kiit";
 import { TimetableSchema, type Timetable } from "../timetable/types";
 import {
   StoreError,
@@ -65,6 +66,7 @@ function toStoreError(e: unknown): StoreError {
     };
     return new StoreError(human[msg], msg);
   }
+  if (msg === "kiit-only") return new StoreError(`Use your KIIT Google account (@${KIIT_DOMAIN}).`, "auth");
   if (
     err.name === "AuthRetryableFetchError" ||
     err.status === 0 ||
@@ -99,7 +101,7 @@ function parseTimetable(r: TimetableRow | undefined): Timetable | null {
 
 export function createSupabaseStore(url: string, key: string): Store {
   const sb: SupabaseClient = createClient(url, key, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" },
   });
 
   async function uid(): Promise<string> {
@@ -128,19 +130,20 @@ export function createSupabaseStore(url: string, key: string): Store {
         return data.session?.user.id ?? null;
       }),
 
-    signUp: (email, password) =>
+    // Google's own button signs the person in and hands over an ID token, so the
+    // consent screen shows this site rather than the Supabase project's domain.
+    signInWithGoogle: (credential) =>
       wrap(async () => {
-        const { data, error } = await sb.auth.signUp({ email, password });
+        if (!credential) throw new StoreError("Google sign-in didn't finish. Try again.", "auth");
+        const { error } = await sb.auth.signInWithIdToken({ provider: "google", token: credential.token, nonce: credential.nonce });
         if (error) throw new StoreError(error.message, toStoreError(error).code === "network" ? "network" : "auth");
-        if (data.user && !data.session) {
-          throw new StoreError("Check your email to confirm your account, then sign in.", "auth");
-        }
       }),
 
-    signIn: (email, password) =>
+    deleteAccount: () =>
       wrap(async () => {
-        const { error } = await sb.auth.signInWithPassword({ email, password });
-        if (error) throw new StoreError(error.message, toStoreError(error).code === "network" ? "network" : "auth");
+        unwrap(await sb.rpc("delete_account"));
+        // The server-side session went with the user; only clear this browser's copy.
+        await sb.auth.signOut({ scope: "local" });
       }),
 
     signOut: () =>
@@ -157,6 +160,11 @@ export function createSupabaseStore(url: string, key: string): Store {
     load: () =>
       wrap(async (): Promise<Snapshot> => {
         const me = await uid();
+        const email = (await sb.auth.getSession()).data.session?.user.email ?? null;
+        if (!isKiitEmail(email)) {
+          await sb.auth.signOut();
+          throw new StoreError(`Use your KIIT Google account (@${KIIT_DOMAIN}).`, "auth");
+        }
         // RLS scopes every query: profiles = me + friends + pending, etc.
         const [profRes, ttRes, frRes, grRes] = await Promise.all([
           sb.from("profiles").select("id,name,tag,color"),
@@ -192,6 +200,7 @@ export function createSupabaseStore(url: string, key: string): Store {
         requests.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
         return {
+          email,
           me: profiles.get(me) ?? null,
           timetable: parseTimetable(timetables.get(me)),
           friends,

@@ -20,16 +20,22 @@ pnpm rooms          # regenerate src/campus/rooms.json from the footprint
 
 ## Going live (Supabase)
 
-1. Create a Supabase project.
-2. Run `supabase/migrations/0001_init.sql` in the SQL editor (tables, row-level security, the `claim_handle` / `send_friend_request` / `respond_friend_request` RPCs, realtime).
-3. Copy `.env.example` to `.env.local` and fill in the project URL and publishable (anon) key.
-4. Auth → Providers → Email: decide on email confirmation. With it on, sign-up asks people to confirm before signing in.
+Sign-in is Google only, and only for `@kiit.ac.in` accounts.
 
-Privacy model: profiles are visible only to yourself, your friends, and people with a pending request with you. Timetables are visible only to accepted friends. Groups are private to whoever made them. Looking someone up needs their exact `Name#TAG`.
+1. Create a Supabase project and run the migrations in `supabase/migrations/` in order: tables, row-level security and RPCs, the KIIT-only rules, the RPC guard, and account deletion.
+2. Google Cloud console, Google Auth Platform: fill in Branding (home page, `/privacy`, `/terms`, your site as the authorized domain), publish the app, then create a **Web application** client whose Authorized JavaScript origins are your site, `http://localhost` and `http://localhost:3000`. No redirect URI is needed.
+3. Supabase Auth: turn on the Google provider with that client's ID and secret (nonce check on), set the hook **Before User Created** to `public.hook_kiit_only`, turn the Email provider off, and set the site URL.
+4. Copy `.env.example` to `.env.local` and fill in the Supabase URL, the publishable key and the Google client ID.
+
+Sign-in uses Google's own button (Google Identity Services), which returns an ID token in the page; the app exchanges it with `signInWithIdToken`. Because nothing redirects through `<project>.supabase.co`, Google's consent screen names your site, and the app name once Google verifies the brand.
+
+The domain is enforced twice: the hook refuses to create any user whose email is not `@kiit.ac.in`, and restrictive policies close every table to a session without a KIIT email in case the hook is ever off. The `hd=kiit.ac.in` hint only narrows Google's account picker.
+
+Privacy model (see `/privacy`): profiles are visible only to yourself, your friends, and people with a pending request with you. Timetables are visible only to accepted friends. Groups are private to whoever made them. Looking someone up needs their exact `Name#TAG`. Me → Delete account removes everything.
 
 ## Timetable import
 
-**Kaya** (`kaya.cse.kiit.ac.in`): `POST /api/kaya` signs in with the student's roll number and password, reads the published timetable off the student dashboard (each slot is a `data-dashboard-tt-chip` button with course, section, day, period and room), signs out, and returns the slots. The password lives in that request's memory only; it is never logged or stored server-side. Faculty names and phone numbers on the same page are never read. "Remember on this device" encrypts the login with a non-extractable WebCrypto key kept in IndexedDB.
+**Kaya** (`kaya.cse.kiit.ac.in`): `POST /api/kaya` signs in with the student's roll number and password, reads the published timetable off the student dashboard (each slot is a `data-dashboard-tt-chip` button with course, section, day, period and room), signs out, and returns the slots. The password lives in that request's memory only; it is never logged or stored server-side. Faculty names and phone numbers on the same page are never read. "Remember on this device" encrypts the login with a non-extractable WebCrypto key kept in IndexedDB. The roll number is filled in from the KIIT email.
 
 **Screenshot**: the app gives a prompt to paste into ChatGPT, Gemini or Claude along with a timetable screenshot; the reply (JSON, fenced or not, or `Mon 09:00-10:00 OOPJ C25-A012` lines) is parsed and previewed before saving.
 

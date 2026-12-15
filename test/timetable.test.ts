@@ -6,6 +6,7 @@ import { freeTogether, statusAt } from "../src/lib/timetable/status";
 import { mergeSlots, parseRoom, type Slot } from "../src/lib/timetable/types";
 import { parseHandle, randomTag, validateName } from "../src/lib/handle";
 import { locate } from "../src/campus/rooms";
+import { isKiitEmail, rollFromEmail } from "../src/lib/kiit";
 import { KAYA_HTML } from "./fixtures";
 
 test("kaya: reads chips, skips non-chips, never keeps phone numbers", () => {
@@ -89,4 +90,15 @@ test("handles: parse, validate, random tags avoid 0/O/1/I", () => {
   assert.equal(parseHandle("ab#1234"), null);
   assert.equal(validateName("Ay"), "At least 3 characters.");
   for (let i = 0; i < 200; i++) assert.match(randomTag(), /^[A-HJ-NP-Z2-9]{4}$/);
+});
+
+test("kiit: only @kiit.ac.in emails pass, and the roll number comes from the email", () => {
+  assert.equal(isKiitEmail("2512345@kiit.ac.in"), true);
+  assert.equal(isKiitEmail(" Someone@KIIT.AC.IN "), true);
+  assert.equal(isKiitEmail("someone@gmail.com"), false);
+  assert.equal(isKiitEmail("x@kiit.ac.in.evil.com"), false);
+  assert.equal(isKiitEmail("x@notkiit.ac.in"), false);
+  assert.equal(isKiitEmail(null), false);
+  assert.equal(rollFromEmail("2512345@kiit.ac.in"), "2512345");
+  assert.equal(rollFromEmail("first.last@kiit.ac.in"), "");
 });

@@ -55,16 +55,13 @@ export function createLocalStore(): Store {
     async session() {
       return sessionId();
     },
-    async signUp(email, password) {
-      if (!/.+@.+\..+/.test(email)) throw new StoreError("Enter a valid email.", "auth");
-      if (password.length < 8) throw new StoreError("Use at least 8 characters.", "auth");
+    async signInWithGoogle() {
       localStorage.setItem(SESSION, "me");
-      write(fresh());
       emitAuth();
     },
-    async signIn(email, password) {
-      if (!email || !password) throw new StoreError("Enter your email and password.", "auth");
-      localStorage.setItem(SESSION, "me");
+    async deleteAccount() {
+      localStorage.removeItem(KEY);
+      localStorage.removeItem(SESSION);
       emitAuth();
     },
     async signOut() {
@@ -86,7 +83,7 @@ export function createLocalStore(): Store {
         const p = person(r.otherId);
         return p ? [{ id: r.id, direction: r.direction, other: asProfile(p), createdAt: r.createdAt }] : [];
       });
-      return { me: s.me, timetable: s.timetable, friends, requests, groups: s.groups };
+      return { email: null, me: s.me, timetable: s.timetable, friends, requests, groups: s.groups };
     },
 
     async claimHandle(name, tag) {

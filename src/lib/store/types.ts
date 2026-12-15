@@ -28,7 +28,15 @@ export interface Group {
   memberIds: string[];
 }
 
+/** What Google's sign-in button returns, plus the unhashed nonce it was given. */
+export interface GoogleCredential {
+  token: string;
+  nonce: string;
+}
+
 export interface Snapshot {
+  /** The signed-in account's email, when the store has one. */
+  email: string | null;
   me: Profile | null;
   timetable: Timetable | null;
   friends: Friend[];
@@ -63,8 +71,10 @@ export interface Store {
 
   /** Signed-in user id, or null. */
   session(): Promise<string | null>;
-  signUp(email: string, password: string): Promise<void>;
-  signIn(email: string, password: string): Promise<void>;
+  /** Live: exchanges a Google ID token for a session (KIIT accounts only). Demo: signs in at once. */
+  signInWithGoogle(credential?: GoogleCredential): Promise<void>;
+  /** Deletes the account and everything attached to it, then signs out. */
+  deleteAccount(): Promise<void>;
   signOut(): Promise<void>;
   /** Fires when the session changes (sign in/out, token refresh). */
   onAuthChange(cb: (userId: string | null) => void): () => void;
