@@ -66,6 +66,7 @@ function toStoreError(e: unknown): StoreError {
     };
     return new StoreError(human[msg], msg);
   }
+  if (msg === "kiit-only") return new StoreError(`Use your KIIT Google account (@${KIIT_DOMAIN}).`, "auth");
   if (
     err.name === "AuthRetryableFetchError" ||
     err.status === 0 ||
