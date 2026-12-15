@@ -96,5 +96,7 @@ export default function GoogleButton({
     };
   }, [clientId]);
 
-  return <div ref={host} className="flex min-h-11 w-full justify-center" />;
+  // The page is color-scheme: dark; a light iframe inside it gets an opaque white
+  // backdrop unless its container is light too.
+  return <div ref={host} className="flex min-h-11 w-full justify-center [color-scheme:light]" />;
 }
