@@ -12,6 +12,8 @@ export const metadata: Metadata = {
   description: "Your friends' KIIT timetables in one place: who's free, who's in class, and which room on Campus 25.",
   applicationName: "Where Is Java Guru",
   appleWebApp: { capable: true, title: "JavaGuru", statusBarStyle: "black-translucent" },
+  // Search Console ownership, needed for Google to verify the sign-in branding.
+  verification: { google: "TfNpZCFrHL2iGG7CuLmKL8VTtUn7iUuPNDN5G3ghUD0" },
 };
 
 export const viewport: Viewport = {
