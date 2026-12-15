@@ -67,6 +67,8 @@ export interface Store {
   session(): Promise<string | null>;
   /** Live: sends the browser to Google (KIIT accounts only). Demo: signs in at once. */
   signInWithGoogle(): Promise<void>;
+  /** Deletes the account and everything attached to it, then signs out. */
+  deleteAccount(): Promise<void>;
   signOut(): Promise<void>;
   /** Fires when the session changes (sign in/out, token refresh). */
   onAuthChange(cb: (userId: string | null) => void): () => void;

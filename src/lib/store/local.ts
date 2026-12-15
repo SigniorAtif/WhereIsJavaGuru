@@ -59,6 +59,11 @@ export function createLocalStore(): Store {
       localStorage.setItem(SESSION, "me");
       emitAuth();
     },
+    async deleteAccount() {
+      localStorage.removeItem(KEY);
+      localStorage.removeItem(SESSION);
+      emitAuth();
+    },
     async signOut() {
       localStorage.removeItem(SESSION);
       emitAuth();

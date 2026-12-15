@@ -7,6 +7,7 @@ import { Avatar, Handle } from "@/components/ui/Person";
 import { ImportPanel } from "@/components/timetable/ImportPanel";
 import { useApp } from "@/lib/store/context";
 import { forgetKaya, hasRememberedKaya } from "@/lib/vault";
+import { LegalLinks } from "@/components/app/Legal";
 
 export default function MeView() {
   const { data, store } = useApp();
@@ -14,6 +15,8 @@ export default function MeView() {
   const [importing, setImporting] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [kayaSaved, setKayaSaved] = useState(hasRememberedKaya);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   if (!data.me) return null;
   const tt = data.timetable;
 
@@ -92,6 +95,43 @@ export default function MeView() {
         >
           Sign out
         </button>
+      </section>
+
+      <section className="mt-6 flex flex-col gap-2 border-t border-line pt-6 text-[13px]">
+        {confirmDelete ? (
+          <>
+            <p className="text-dim">
+              This deletes your account, timetable, friends and groups for good. Friends will stop seeing you straight away.
+            </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={async () => {
+                  setDeleteError(null);
+                  try {
+                    forgetKaya();
+                    await store.deleteAccount();
+                    router.replace("/");
+                  } catch (err) {
+                    setDeleteError(err instanceof Error ? err.message : "Couldn't delete the account.");
+                  }
+                }}
+                className="rounded-xl bg-[#ff8fa3] px-4 py-2 text-ink"
+              >
+                Delete everything
+              </button>
+              <button type="button" onClick={() => setConfirmDelete(false)} className="rounded-xl border border-line-2 px-4 py-2 text-dim hover:text-hi">
+                Keep my account
+              </button>
+            </div>
+            {deleteError && <div className="text-[#ff8fa3]">{deleteError}</div>}
+          </>
+        ) : (
+          <button type="button" onClick={() => setConfirmDelete(true)} className="w-fit text-mid hover:text-[#ff8fa3]">
+            Delete account
+          </button>
+        )}
+        <LegalLinks className="mt-4" />
       </section>
     </div>
   );

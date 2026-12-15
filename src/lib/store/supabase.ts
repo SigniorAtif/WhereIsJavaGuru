@@ -143,6 +143,13 @@ export function createSupabaseStore(url: string, key: string): Store {
         if (error) throw new StoreError(error.message, toStoreError(error).code === "network" ? "network" : "auth");
       }),
 
+    deleteAccount: () =>
+      wrap(async () => {
+        unwrap(await sb.rpc("delete_account"));
+        // The server-side session went with the user; only clear this browser's copy.
+        await sb.auth.signOut({ scope: "local" });
+      }),
+
     signOut: () =>
       wrap(async () => {
         const { error } = await sb.auth.signOut();
