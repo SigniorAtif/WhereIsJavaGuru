@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useMemo } from "react";
+import { LegalLinks } from "@/components/app/Legal";
 import { Wordmark } from "@/components/app/Shell";
 import { locate } from "@/campus/rooms";
 import type { Placement } from "@/lib/placements";
@@ -73,6 +74,7 @@ export default function Landing() {
               </>
             )}
           </div>
+          <LegalLinks className="mt-8" />
         </div>
       </div>
     </div>
