@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { IconCopy } from "@/components/ui/icons";
+import { rollFromEmail } from "@/lib/kiit";
 import { useApp } from "@/lib/store/context";
 import { SAMPLE_TIMETABLE } from "@/lib/store/demo-seed";
 import { LLM_PROMPT, parsePasted } from "@/lib/timetable/paste";
@@ -37,9 +38,9 @@ const input =
   "w-full rounded-xl border border-line-2 bg-ink px-3.5 py-3 text-[15px] outline-none placeholder:text-mid focus:border-dim";
 
 export function ImportPanel({ onSaved, compact = false }: { onSaved: () => void; compact?: boolean }) {
-  const { store, reload } = useApp();
+  const { store, reload, data } = useApp();
   const [tab, setTab] = useState<Tab>("kaya");
-  const [roll, setRoll] = useState("");
+  const [roll, setRoll] = useState(() => rollFromEmail(data.email));
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(false);
   const [saved, setSaved] = useState(hasRememberedKaya);
