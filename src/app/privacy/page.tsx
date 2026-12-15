@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { CONTACT_URL, LegalPage } from "@/components/app/Legal";
 
-export const metadata: Metadata = { title: "Privacy · Where Is Java Guru" };
+export const metadata: Metadata = { title: "Privacy · Whereabouts" };
 
 export default function Privacy() {
   return (
     <LegalPage title="Privacy">
       <p>
-        Where Is Java Guru is a student project for KIIT students to share timetables with friends. It is built and run by Atif (
+        Whereabouts is a student project for KIIT students to share timetables with friends. It is built and run by Atif (
         <a href={CONTACT_URL}>github.com/SigniorAtif</a>) and is not made or endorsed by KIIT. This page says what the app keeps, who can
         see it, and how to delete it.
       </p>

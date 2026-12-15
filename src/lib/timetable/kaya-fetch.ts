@@ -5,7 +5,7 @@
 import { parseKayaDashboard, type KayaParse } from "./kaya";
 
 const BASE = "https://kaya.cse.kiit.ac.in";
-const UA = "Mozilla/5.0 (timetable import; +https://github.com/SigniorAtif/WhereIsJavaGuru)";
+const UA = "Mozilla/5.0 (timetable import; +https://github.com/SigniorAtif/Whereabouts)";
 
 export class KayaError extends Error {
   constructor(
