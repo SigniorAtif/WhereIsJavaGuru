@@ -1,4 +1,4 @@
-# WhereIsJavaGuru
+# Whereabouts
 
 See where your friends are at KIIT. Each student imports their timetable (straight from Kaya, or from a screenshot via any chat AI), adds friends by a game-style ID (`Name#TAG`), and the app shows who is free, who is in class, and in which room of Campus 25, on a hairline 3D model of the building (desktop) or a pannable floor plan (phone).
 

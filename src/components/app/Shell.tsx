@@ -17,8 +17,8 @@ const TABS = [
 export function Wordmark({ className = "" }: { className?: string }) {
   return (
     <span className={`font-mono text-[13px] tracking-tight ${className}`}>
-      <span className="text-mid">where is </span>
-      <span className="text-hi">java guru</span>
+      <span className="text-mid">where</span>
+      <span className="text-hi">abouts</span>
       <span className="text-accent">?</span>
     </span>
   );
