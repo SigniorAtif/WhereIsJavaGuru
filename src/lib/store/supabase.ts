@@ -130,16 +130,12 @@ export function createSupabaseStore(url: string, key: string): Store {
         return data.session?.user.id ?? null;
       }),
 
-    signInWithGoogle: () =>
+    // Google's own button signs the person in and hands over an ID token, so the
+    // consent screen shows this site rather than the Supabase project's domain.
+    signInWithGoogle: (credential) =>
       wrap(async () => {
-        const { error } = await sb.auth.signInWithOAuth({
-          provider: "google",
-          options: {
-            redirectTo: `${location.origin}/login`,
-            // hd only narrows Google's account picker; the auth hook enforces the domain.
-            queryParams: { hd: KIIT_DOMAIN, prompt: "select_account" },
-          },
-        });
+        if (!credential) throw new StoreError("Google sign-in didn't finish. Try again.", "auth");
+        const { error } = await sb.auth.signInWithIdToken({ provider: "google", token: credential.token, nonce: credential.nonce });
         if (error) throw new StoreError(error.message, toStoreError(error).code === "network" ? "network" : "auth");
       }),
 

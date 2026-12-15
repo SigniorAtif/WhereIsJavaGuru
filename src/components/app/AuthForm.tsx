@@ -2,86 +2,77 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
+import GoogleButton from "@/components/app/GoogleButton";
+import { LegalLinks } from "@/components/app/Legal";
 import { Wordmark } from "@/components/app/Shell";
 import { KIIT_DOMAIN } from "@/lib/kiit";
 import { useApp } from "@/lib/store/context";
+import type { GoogleCredential } from "@/lib/store/types";
 
-/** What Google and Supabase put in the URL on the way back: an error, or a code being exchanged. */
-function useReturn(): { error: string | null; exchanging: boolean } | null {
-  const href = useSyncExternalStore(
-    () => () => {},
-    () => location.href,
-    () => null,
-  );
-  if (!href) return null;
-  const url = new URL(href);
-  const params = new URLSearchParams(url.hash.slice(1));
-  url.searchParams.forEach((v, k) => params.set(k, v));
-  const error = params.get("error_description") ?? params.get("error");
-  return { error: error ? error.replace(/\+/g, " ") : null, exchanging: params.has("code") };
-}
-
-function GoogleMark() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden>
-      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
-      <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
-      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
-      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
-    </svg>
-  );
-}
+const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "";
 
 export default function AuthForm() {
   const { store, phase, data, reload } = useApp();
   const router = useRouter();
-  const back = useReturn();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Remounting the Google button after a failed attempt gives it a fresh nonce.
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (phase === "ready") router.replace(data.me ? "/app" : "/onboarding");
   }, [phase, data.me, router]);
 
-  const shown = error ?? back?.error ?? null;
-  const waiting = busy || (!!back?.exchanging && !shown);
+  const signIn = async (credential?: GoogleCredential) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await store.signInWithGoogle(credential);
+      await reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setAttempt((n) => n + 1);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-sm flex-col px-5 pt-6 pb-10">
+    <div className="mx-auto flex min-h-dvh w-full max-w-sm flex-col px-5 pt-6 pb-8">
       <Link href="/">
         <Wordmark />
       </Link>
-      <div className="mt-[18vh]">
+      <div className="mt-[18vh] flex-1">
         <h1 className="text-[28px] leading-9 tracking-tight">Sign in with KIIT.</h1>
         <p className="mt-2 text-[14px] text-dim">
           Use your Google account ending in <span className="font-mono text-hi">@{KIIT_DOMAIN}</span>. Personal Gmail won&apos;t work.
         </p>
-        {store.mode === "demo" && (
-          <p className="mt-4 rounded-xl border border-line-2 px-3 py-2.5 text-[12.5px] leading-5 text-mid">
-            Demo mode: no server is set up, so this skips Google and keeps your data in this browser, with made-up friends.
-          </p>
+        {store.mode === "demo" ? (
+          <>
+            <p className="mt-4 rounded-xl border border-line-2 px-3 py-2.5 text-[12.5px] leading-5 text-mid">
+              Demo mode: no server is set up, so this skips Google and keeps your data in this browser, with made-up friends.
+            </p>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => signIn()}
+              className="mt-6 w-full rounded-xl bg-hi py-3 text-[14px] text-ink disabled:opacity-50"
+            >
+              {busy ? "Signing you in…" : "Continue"}
+            </button>
+          </>
+        ) : GOOGLE_CLIENT_ID ? (
+          <div className={`mt-6 ${busy ? "pointer-events-none opacity-50" : ""}`}>
+            <GoogleButton key={attempt} clientId={GOOGLE_CLIENT_ID} onCredential={signIn} onError={setError} />
+            {busy && <div className="mt-3 text-center text-[13px] text-mid">Signing you in…</div>}
+          </div>
+        ) : (
+          <p className="mt-6 text-[13px] text-mid">Sign-in isn&apos;t switched on yet. Check back soon.</p>
         )}
-        <button
-          type="button"
-          disabled={waiting}
-          onClick={async () => {
-            setBusy(true);
-            setError(null);
-            try {
-              await store.signInWithGoogle();
-              if (store.mode === "demo") await reload();
-            } catch (err) {
-              setError(err instanceof Error ? err.message : "Something went wrong.");
-              setBusy(false);
-            }
-          }}
-          className="mt-6 flex w-full items-center justify-center gap-2.5 rounded-xl bg-hi py-3 text-[14px] text-ink disabled:opacity-50"
-        >
-          <GoogleMark />
-          {waiting ? "Signing you in…" : "Continue with Google"}
-        </button>
-        {shown && <div className="mt-3 text-[13px] text-[#ff8fa3]">{shown}</div>}
+        {error && <div className="mt-3 text-[13px] text-[#ff8fa3]">{error}</div>}
       </div>
+      <LegalLinks className="mt-10" />
     </div>
   );
 }
