@@ -44,7 +44,7 @@ interface AppCtx {
   visible: Person[];
 }
 
-const EMPTY: Snapshot = { me: null, timetable: null, friends: [], requests: [], groups: [] };
+const EMPTY: Snapshot = { email: null, me: null, timetable: null, friends: [], requests: [], groups: [] };
 const Ctx = createContext<AppCtx | null>(null);
 
 function useClock(): WeekTime | null {

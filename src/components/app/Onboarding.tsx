@@ -19,7 +19,7 @@ export default function Onboarding() {
   const step = picked ?? (phase === "ready" ? (!data.me ? 0 : !data.timetable ? 1 : 2) : null);
 
   useEffect(() => {
-    if (phase === "signed-out") router.replace("/signup");
+    if (phase === "signed-out") router.replace("/login");
   }, [phase, router]);
 
   return (

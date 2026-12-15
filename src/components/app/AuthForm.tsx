@@ -2,15 +2,41 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Wordmark } from "@/components/app/Shell";
+import { KIIT_DOMAIN } from "@/lib/kiit";
 import { useApp } from "@/lib/store/context";
 
-export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
+/** What Google and Supabase put in the URL on the way back: an error, or a code being exchanged. */
+function useReturn(): { error: string | null; exchanging: boolean } | null {
+  const href = useSyncExternalStore(
+    () => () => {},
+    () => location.href,
+    () => null,
+  );
+  if (!href) return null;
+  const url = new URL(href);
+  const params = new URLSearchParams(url.hash.slice(1));
+  url.searchParams.forEach((v, k) => params.set(k, v));
+  const error = params.get("error_description") ?? params.get("error");
+  return { error: error ? error.replace(/\+/g, " ") : null, exchanging: params.has("code") };
+}
+
+function GoogleMark() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden>
+      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+      <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+    </svg>
+  );
+}
+
+export default function AuthForm() {
   const { store, phase, data, reload } = useApp();
   const router = useRouter();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const back = useReturn();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -18,67 +44,43 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
     if (phase === "ready") router.replace(data.me ? "/app" : "/onboarding");
   }, [phase, data.me, router]);
 
-  const signup = mode === "signup";
+  const shown = error ?? back?.error ?? null;
+  const waiting = busy || (!!back?.exchanging && !shown);
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-sm flex-col px-5 pt-6 pb-10">
       <Link href="/">
         <Wordmark />
       </Link>
       <div className="mt-[18vh]">
-        <h1 className="text-[28px] leading-9 tracking-tight">{signup ? "Make an account." : "Welcome back."}</h1>
-        <p className="mt-2 text-[14px] text-dim">{signup ? "Use your KIIT email so friends recognise you." : "Sign in to see where everyone is."}</p>
+        <h1 className="text-[28px] leading-9 tracking-tight">Sign in with KIIT.</h1>
+        <p className="mt-2 text-[14px] text-dim">
+          Use your Google account ending in <span className="font-mono text-hi">@{KIIT_DOMAIN}</span>. Personal Gmail won&apos;t work.
+        </p>
         {store.mode === "demo" && (
           <p className="mt-4 rounded-xl border border-line-2 px-3 py-2.5 text-[12.5px] leading-5 text-mid">
-            Demo mode: no server is set up, so your account and data stay in this browser, with made-up friends.
+            Demo mode: no server is set up, so this skips Google and keeps your data in this browser, with made-up friends.
           </p>
         )}
-        <form
-          className="mt-6 flex flex-col gap-3"
-          onSubmit={async (e) => {
-            e.preventDefault();
+        <button
+          type="button"
+          disabled={waiting}
+          onClick={async () => {
             setBusy(true);
             setError(null);
             try {
-              if (signup) await store.signUp(email.trim(), password);
-              else await store.signIn(email.trim(), password);
-              await reload();
+              await store.signInWithGoogle();
+              if (store.mode === "demo") await reload();
             } catch (err) {
               setError(err instanceof Error ? err.message : "Something went wrong.");
-            } finally {
               setBusy(false);
             }
           }}
+          className="mt-6 flex w-full items-center justify-center gap-2.5 rounded-xl bg-hi py-3 text-[14px] text-ink disabled:opacity-50"
         >
-          <input
-            type="email"
-            autoComplete="email"
-            placeholder={signup ? "roll@kiit.ac.in" : "Email"}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            className="rounded-xl border border-line-2 bg-ink px-3.5 py-3 text-[15px] outline-none placeholder:text-mid focus:border-dim"
-          />
-          <input
-            type="password"
-            autoComplete={signup ? "new-password" : "current-password"}
-            placeholder={signup ? "Password, 8+ characters" : "Password"}
-            minLength={signup ? 8 : undefined}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            className="rounded-xl border border-line-2 bg-ink px-3.5 py-3 text-[15px] outline-none placeholder:text-mid focus:border-dim"
-          />
-          {error && <div className="text-[13px] text-[#ff8fa3]">{error}</div>}
-          <button type="submit" disabled={busy} className="mt-1 rounded-xl bg-hi py-3 text-[14px] text-ink disabled:opacity-50">
-            {busy ? "…" : signup ? "Create account" : "Sign in"}
-          </button>
-        </form>
-        <p className="mt-6 text-[13px] text-mid">
-          {signup ? "Have an account? " : "New here? "}
-          <Link href={signup ? "/login" : "/signup"} className="text-hi underline-offset-4 hover:underline">
-            {signup ? "Sign in" : "Make one"}
-          </Link>
-        </p>
+          <GoogleMark />
+          {waiting ? "Signing you in…" : "Continue with Google"}
+        </button>
+        {shown && <div className="mt-3 text-[13px] text-[#ff8fa3]">{shown}</div>}
       </div>
     </div>
   );

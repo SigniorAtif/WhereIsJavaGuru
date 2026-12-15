@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { isKiitEmail, KIIT_DOMAIN } from "../kiit";
 import { TimetableSchema, type Timetable } from "../timetable/types";
 import {
   StoreError,
@@ -99,7 +100,7 @@ function parseTimetable(r: TimetableRow | undefined): Timetable | null {
 
 export function createSupabaseStore(url: string, key: string): Store {
   const sb: SupabaseClient = createClient(url, key, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" },
   });
 
   async function uid(): Promise<string> {
@@ -128,18 +129,16 @@ export function createSupabaseStore(url: string, key: string): Store {
         return data.session?.user.id ?? null;
       }),
 
-    signUp: (email, password) =>
+    signInWithGoogle: () =>
       wrap(async () => {
-        const { data, error } = await sb.auth.signUp({ email, password });
-        if (error) throw new StoreError(error.message, toStoreError(error).code === "network" ? "network" : "auth");
-        if (data.user && !data.session) {
-          throw new StoreError("Check your email to confirm your account, then sign in.", "auth");
-        }
-      }),
-
-    signIn: (email, password) =>
-      wrap(async () => {
-        const { error } = await sb.auth.signInWithPassword({ email, password });
+        const { error } = await sb.auth.signInWithOAuth({
+          provider: "google",
+          options: {
+            redirectTo: `${location.origin}/login`,
+            // hd only narrows Google's account picker; the auth hook enforces the domain.
+            queryParams: { hd: KIIT_DOMAIN, prompt: "select_account" },
+          },
+        });
         if (error) throw new StoreError(error.message, toStoreError(error).code === "network" ? "network" : "auth");
       }),
 
@@ -157,6 +156,11 @@ export function createSupabaseStore(url: string, key: string): Store {
     load: () =>
       wrap(async (): Promise<Snapshot> => {
         const me = await uid();
+        const email = (await sb.auth.getSession()).data.session?.user.email ?? null;
+        if (!isKiitEmail(email)) {
+          await sb.auth.signOut();
+          throw new StoreError(`Use your KIIT Google account (@${KIIT_DOMAIN}).`, "auth");
+        }
         // RLS scopes every query: profiles = me + friends + pending, etc.
         const [profRes, ttRes, frRes, grRes] = await Promise.all([
           sb.from("profiles").select("id,name,tag,color"),
@@ -192,6 +196,7 @@ export function createSupabaseStore(url: string, key: string): Store {
         requests.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
         return {
+          email,
           me: profiles.get(me) ?? null,
           timetable: parseTimetable(timetables.get(me)),
           friends,

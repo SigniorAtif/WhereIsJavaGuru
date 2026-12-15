@@ -66,12 +66,10 @@ export default function Landing() {
               </Link>
             ) : (
               <>
-                <Link href="/signup" className="rounded-full bg-hi px-5 py-3 text-[14px] text-ink">
-                  Create your ID
+                <Link href="/login" className="rounded-full bg-hi px-5 py-3 text-[14px] text-ink">
+                  Sign in with KIIT Google
                 </Link>
-                <Link href="/login" className="rounded-full border border-line-2 px-5 py-3 text-[14px] text-dim hover:text-hi">
-                  Sign in
-                </Link>
+                <span className="text-[12.5px] text-mid">@kiit.ac.in accounts only</span>
               </>
             )}
           </div>
